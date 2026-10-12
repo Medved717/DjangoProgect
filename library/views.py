@@ -1,7 +1,10 @@
 from django.http import HttpResponseForbidden
 from django.urls import reverse_lazy
+from django.utils.decorators import method_decorator
 from django.views import View
 from django.shortcuts import get_object_or_404, redirect
+from django.views.decorators.cache import cache_page
+
 from library.forms import BookForm, AuthorForm
 from library.models import Book, Author
 from django.views.generic import CreateView, ListView, DetailView, DeleteView, UpdateView
@@ -9,6 +12,8 @@ from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMix
 from django.views.decorators.cache import cache_page
 from django.utils.decorators import method_decorator
 from django.core.cache import cache
+
+from library.services import ReviewService
 
 
 @method_decorator(cache_page(60 * 15), name='dispatch')
@@ -71,6 +76,16 @@ class BooksDetailView(DetailView):
     model = Book
     context_object_name = 'book'
     template_name = 'library/books_detail.html'
+
+    def get_context_data(self, **kwargs):
+        context_data = super().get_context_data(**kwargs)
+        context_data['author_books_count'] = Book.objects.filter(author=self.object.author).count()
+
+        book_id = self.object.id
+        context_data['average_rating'] = ReviewService.calculate_average_rating(book_id)
+        context_data['is_popular'] = ReviewService.is_popular(book_id)
+
+        return context_data
 
 
 class AuthorCreateView(LoginRequiredMixin, PermissionRequiredMixin, CreateView):

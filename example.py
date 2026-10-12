@@ -1,5 +1,7 @@
-
+from django.http import HttpResponse
 from django.template.defaulttags import URLNode
+
+from students.models import Students
 
 
 def get_context_data(self, **kwargs):
@@ -151,3 +153,29 @@ def email_verification(request, token):
     return redirect(reverse('library:books_list'))
 
 
+def student_view(request, pk):
+    data = cache.get(f'my_key{pk}')
+
+    if data is None:
+        data = get_object_or_404(Student, pk=pk)
+        cache.set(f'my_key{pk}', data, 60 * 15)
+    return HttpResponse(str(data))
+
+
+@method_decorator(cache_page(60 * 15), name='dispatch')
+class MyView(TemplateView):
+    template_name = 'students/contact.html'
+
+
+class StudentListView(ListView):
+        template_name = 'students/students_list.html'
+        context_object_name = 'students'
+        model = Student
+
+        def get_queryset(self):
+            students_list = cache.get('students_list')
+
+            if students_list is None:
+                students_list = super().get_queryset()
+                cache.set('students_list',  students_list, 60 * 15)
+            return students_list
