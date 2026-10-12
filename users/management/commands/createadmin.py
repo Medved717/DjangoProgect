@@ -7,13 +7,14 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         User = get_user_model()
         user = User.objects.create(
-            email='admin@mail.ru',
+            email='admin@admin.ru',
+            username='admin',
             phone_number='89999999999',
             first_name='Ivan',
             last_name='Ivanov'
         )
 
-        user.set_password = '1234'
+        user.set_password = '123qwe'
         user.is_staff = True
         user.is_superuser = True
         user.save()

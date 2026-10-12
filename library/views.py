@@ -6,8 +6,12 @@ from library.forms import BookForm, AuthorForm
 from library.models import Book, Author
 from django.views.generic import CreateView, ListView, DetailView, DeleteView, UpdateView
 from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
+from django.views.decorators.cache import cache_page
+from django.utils.decorators import method_decorator
+from django.core.cache import cache
 
 
+@method_decorator(cache_page(60 * 15), name='dispatch')
 class BooksListView(LoginRequiredMixin, PermissionRequiredMixin, ListView):
     model = Book
     template_name = 'library/books_list.html'
@@ -62,6 +66,7 @@ class BooksDeleteView(LoginRequiredMixin, PermissionRequiredMixin, DeleteView):
     permission_required = 'library.delete_book'
 
 
+@method_decorator(cache_page(60 * 15), name='dispatch')
 class BooksDetailView(DetailView):
     model = Book
     context_object_name = 'book'
@@ -82,6 +87,13 @@ class AuthorListView(LoginRequiredMixin, PermissionRequiredMixin, ListView):
     context_object_name = 'authors'
     permission_required = 'library.view_book'
 
+    def get_queryset(self):
+        queryset = cache.get('authors_queryset')
+
+        if not queryset:
+            queryset = super().get_queryset()
+            cache.set('authors_queryset', queryset, 60 * 15)
+        return queryset
 
 class AuthorUpdateView(LoginRequiredMixin, PermissionRequiredMixin, UpdateView):
     model = Author
