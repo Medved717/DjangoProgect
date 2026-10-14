@@ -1,3 +1,5 @@
+from doctest import Example
+
 from django.http import HttpResponse
 from django.template.defaulttags import URLNode
 
@@ -85,8 +87,6 @@ class CustomUserCreationForm(UserCreationForm):
         return phone_number
 
 
-
-
 # Создание контроллера, валидации и функции для отправки привтественного письма.
 # Дополнительно нужно создать поле token в модели пользователя.
 
@@ -111,6 +111,7 @@ class RegisterView(CreateView):
             recipient_list=[user.email]
         )
         return super().form_valid(form)
+
 
 def email_verification(request, token):
     user = get_object_or_404(User, token=token)
@@ -146,6 +147,7 @@ class RegisterUser(CreateView):
         )
         return super().form_valid(form)
 
+
 def email_verification(request, token):
     user = get_object_or_404(User, token=token)
     user.is_active = True
@@ -168,14 +170,76 @@ class MyView(TemplateView):
 
 
 class StudentListView(ListView):
-        template_name = 'students/students_list.html'
-        context_object_name = 'students'
-        model = Student
+    template_name = 'students/students_list.html'
+    context_object_name = 'students'
+    model = Student
 
-        def get_queryset(self):
-            students_list = cache.get('students_list')
+    def get_queryset(self):
+        students_list = cache.get('students_list')
 
-            if students_list is None:
-                students_list = super().get_queryset()
-                cache.set('students_list',  students_list, 60 * 15)
-            return students_list
+        if students_list is None:
+            students_list = super().get_queryset()
+            cache.set('students_list', students_list, 60 * 15)
+        return students_list
+
+
+@method_decorator(cache_page(60 * 15), name='dispatch')
+class ExampleTemplateView(TemplateView):
+    template_name = 'example.html'
+
+
+class ExampleListView(ListView):
+    model = Example
+    template_name = 'example.html'
+    context_object_name = 'example'
+
+    def get_queryset(self):
+        queryset = cache.get('Example_cache')
+
+        if queryset is None:
+            queryset = super().get_queryset()
+            cache.set('Example_cache', queryset, 60 * 15)
+        return queryset
+
+
+class CustomUserCreationForm(UserCreationForm):
+    phone_number = forms.CharField(max_length=15, required=False,
+                                     help_text='Не обязательное поле. Введите номер телефона')
+
+    class Meta(UserCreationForm.Meta):
+        model = CustomUser
+        fields = ('email', 'password', 'phone_number')
+
+    def clean_phone_number(self):
+        phone_number = self.cleaned_data.get('phone_number')
+        if phone_number and not phone_number.isdigit():
+            raise forms.ValidationError('Ошибка в поле: телефон')
+        return phone_number
+
+
+class CustomUserCreationForm(UserCreationForm):
+    phone_number = forms.CharField(max_length=15, help_text='Введите необязательное поле', required=False)
+
+    class Meta(UserCreationForm.Meta):
+        model = CustomUser
+        fields = ('username', 'email', 'password', 'phone_number')
+
+    def clean_phone_number(self):
+        phone_number = self.cleaned_data.get('phone_number')
+        if phone_number and not phone_number.isdigit():
+            raise forms.ValidationError('Ошибка с телефоном.')
+        return phone_number
+
+
+class CustomUserCreationForm(UserCreationForm):
+    phone_number = forms.CharField(max_length=15, required=False, help_text='Необязательное поле с телефоном.')
+
+    class Meta(UserCreationForm.Meta):
+        model = CustomUser
+        fields = ('email', 'password', 'phone_number')
+
+    def clean_phone_number(self):
+        phone_number = self.cleaned_data.get('phone_number')
+        if phone_number and not phone_number.isdigit():
+            raise forms.ValidationError('Ошибка в телефоне')
+        return phone_number
